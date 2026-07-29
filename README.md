@@ -1,60 +1,140 @@
-# Local File Share
+# 📤 Local File Share - P2P WiFi Transfer
 
-A browser-to-browser file sharing application that works over local WiFi - no internet required!
+A fast, secure, browser-to-browser file sharing application that works entirely on your local WiFi network. No internet required, no files stored on servers - true peer-to-peer sharing like LocalSend!
 
-## Features
+## ✨ Features
 
-- 🚀 **No Internet Required** - Works entirely on your local network
-- 📱 **Browser-to-Browser** - Direct WebRTC connections between devices
-- 🔒 **Private & Secure** - Files never leave your local network
-- 💻 **Cross-Platform** - Works on any device with a modern web browser
-- 📤 **Drag & Drop** - Easy file selection and sharing
-- ⚡ **Fast Transfer** - Direct peer-to-peer connections for maximum speed
+- **🔥 Automatic Device Discovery** - Devices on the same WiFi network are automatically detected
+- **📱 Friendly Device Names** - Each device gets a unique name (e.g., "SwiftPanda", "QuickEagle")
+- **🚀 Fast P2P Transfers** - Direct WebRTC connections between browsers
+- **💬 Built-in Chat** - Send messages to connected devices
+- **📁 Any File Type** - Share documents, photos, videos, anything
+- **🔒 Secure** - End-to-end encrypted transfers via WebRTC
+- **📊 Progress Tracking** - Real-time transfer progress indicators
+- **📲 QR Code Sharing** - Scan to connect from mobile devices
+- **🎨 Beautiful UI** - Modern, responsive design that works on all devices
+- **🌐 No Internet Required** - Works completely offline on local network
 
-## How It Works
+## 🚀 Quick Start
 
-1. Start the server on one device
-2. Open the web app from other devices on the same WiFi network
-3. Devices automatically discover each other via WebRTC
-4. Drag and drop files to share them instantly
+### Option 1: Run Locally
+```bash
+cd /workspace
+npm install
+npm start
+```
 
-## Installation
+Then open http://localhost:3000 in your browser.
+
+### Option 2: Deploy to Cloud (Railway, Render, Heroku)
+
+This app requires a Node.js server for WebSocket signaling. It CANNOT be deployed to Netlify/Vercel as they don't support WebSocket servers.
+
+**For Railway:**
+1. Push this code to GitHub
+2. Go to railway.app and create new project from GitHub
+3. Deploy automatically
+
+**For Render:**
+1. Create new Web Service
+2. Connect your GitHub repo
+3. Build Command: `npm install`
+4. Start Command: `npm start`
+
+**For Heroku:**
+```bash
+heroku create your-app-name
+git push heroku main
+```
+
+## 📖 How to Use
+
+1. **Start the server** on one device (this will be your hub)
+2. **Open the URL** from any device on the same WiFi network
+3. **Devices auto-discover** each other automatically
+4. **Select files** by dragging or clicking
+5. **Choose a device** to send to
+6. **Transfer starts** directly between browsers
+
+## 🔧 Technical Details
+
+### Architecture
+- **Signaling Server**: Node.js + Express + WebSocket
+- **P2P Protocol**: WebRTC for direct browser-to-browser connections
+- **Data Channels**: WebRTC DataChannels for file transfer
+- **No Storage**: Files never touch the server
+
+### Network Requirements
+- All devices must be on the **same WiFi network**
+- Server needs to be accessible via local IP
+- WebRTC supported browsers (Chrome, Firefox, Edge, Safari)
+
+### Ports
+- Default: 3000
+- Configurable via PORT environment variable
+
+## 🌍 Deployment Notes
+
+### Why NOT Netlify/Vercel?
+These platforms only serve static files and don't support:
+- WebSocket servers (required for peer discovery)
+- Long-running Node.js processes
+- Custom server-side code
+
+### Recommended Platforms
+- **Railway** (easiest, free tier available)
+- **Render** (free tier available)
+- **Heroku** (paid)
+- **DigitalOcean App Platform**
+- **Self-hosted** on any VPS
+
+## 🛠️ Development
 
 ```bash
 # Install dependencies
 npm install
 
-# Start the server
+# Start development server
 npm start
+
+# Access at http://localhost:3000
 ```
 
-## Usage
+## 📂 Project Structure
 
-1. Run `npm start` on a device connected to your WiFi network
-2. The server will display URLs like `http://192.168.1.100:3000`
-3. Open these URLs in web browsers on other devices on the same network
-4. Devices will automatically connect and appear in the "Available Devices" list
-5. Drag files to the drop zone and click "Send Selected Files"
+```
+/workspace
+├── server.js          # Node.js signaling server
+├── public/
+│   ├── index.html     # Main UI
+│   └── app.js         # Client-side WebRTC logic
+├── package.json       # Dependencies
+└── README.md          # This file
+```
 
-## Technical Details
+## 🔐 Security
 
-- **Signaling Server**: WebSocket server for peer discovery and WebRTC signaling
-- **Data Transfer**: WebRTC Data Channels for direct browser-to-browser communication
-- **No Storage**: Files are transferred directly without being stored on the server
-- **Local Network Only**: Designed for LAN/WiFi networks, no internet connectivity needed
+- All file transfers are direct P2P (server never sees files)
+- WebRTC provides built-in encryption
+- Only devices on the same network can connect
+- No data persistence
 
-## Requirements
+## 🐛 Troubleshooting
 
-- Node.js 14+
-- Modern web browser with WebRTC support (Chrome, Firefox, Edge, Safari)
-- All devices must be on the same local network
+**Devices not seeing each other?**
+- Ensure all devices are on the same WiFi network
+- Check firewall settings allow WebSocket connections
+- Try accessing via IP address instead of hostname
 
-## Troubleshooting
+**File transfers failing?**
+- Make sure WebRTC is enabled in browser settings
+- Check browser console for errors
+- Try with Chrome/Firefox for best compatibility
 
-- **Devices not connecting?** Make sure all devices are on the same WiFi network
-- **Firewall issues?** Ensure port 3000 is open on the server device
-- **WebRTC not working?** Check that your browser supports WebRTC
+## 📄 License
 
-## License
+MIT License - Free to use and modify
 
-MIT
+---
+
+Made with ❤️ for easy local file sharing

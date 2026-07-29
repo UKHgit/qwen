@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Local File Share</title>
+  <title>Local File Share - P2P WiFi Transfer</title>
   <style>
     * {
       margin: 0;
@@ -19,7 +19,7 @@
     }
 
     .container {
-      max-width: 900px;
+      max-width: 1000px;
       margin: 0 auto;
     }
 
@@ -68,6 +68,12 @@
     .status.connected {
       background: #4ade80;
       box-shadow: 0 0 10px #4ade80;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
     }
 
     .info-box {
@@ -83,6 +89,7 @@
       border-radius: 4px;
       font-family: 'Courier New', monospace;
       color: #667eea;
+      word-break: break-all;
     }
 
     .btn {
@@ -114,30 +121,45 @@
       background: #6c757d;
     }
 
-    .peers-list {
-      display: grid;
-      gap: 10px;
+    .btn-success {
+      background: #4ade80;
     }
 
-    .peer-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 15px;
+    .peers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 15px;
+    }
+
+    .peer-card {
       background: #f8f9fa;
-      border-radius: 8px;
+      border-radius: 10px;
+      padding: 15px;
       border: 2px solid transparent;
       transition: all 0.2s;
+      cursor: pointer;
     }
 
-    .peer-item:hover {
+    .peer-card:hover {
       border-color: #667eea;
       background: #f0f1ff;
+      transform: translateY(-2px);
     }
 
-    .peer-item.active {
+    .peer-card.active {
       border-color: #4ade80;
       background: #f0fff4;
+    }
+
+    .peer-card .peer-name {
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 5px;
+    }
+
+    .peer-card .peer-status {
+      font-size: 0.85rem;
+      color: #666;
     }
 
     .file-drop-zone {
@@ -186,6 +208,8 @@
 
     .file-list {
       margin-top: 20px;
+      max-height: 300px;
+      overflow-y: auto;
     }
 
     .file-item {
@@ -220,6 +244,97 @@
       display: none;
     }
 
+    .chat-section {
+      margin-top: 20px;
+    }
+
+    .chat-messages {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 15px;
+      height: 200px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+    }
+
+    .chat-message {
+      margin-bottom: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      max-width: 80%;
+    }
+
+    .chat-message.sent {
+      background: #667eea;
+      color: white;
+      margin-left: auto;
+    }
+
+    .chat-message.received {
+      background: #e9ecef;
+      color: #333;
+    }
+
+    .chat-input-area {
+      display: flex;
+      gap: 10px;
+    }
+
+    .chat-input {
+      flex: 1;
+      padding: 10px 15px;
+      border: 2px solid #e9ecef;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    .chat-input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .qr-section {
+      text-align: center;
+      padding: 20px;
+    }
+
+    .qr-code {
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      display: inline-block;
+      margin: 15px 0;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .tab {
+      padding: 10px 20px;
+      background: #e9ecef;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      background: #667eea;
+      color: white;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
     @media (max-width: 600px) {
       header h1 {
         font-size: 1.8rem;
@@ -228,6 +343,10 @@
       .card {
         padding: 15px;
       }
+      
+      .peers-grid {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
@@ -235,59 +354,98 @@
   <div class="container">
     <header>
       <h1>📤 Local File Share</h1>
-      <p>Share files directly over WiFi - No internet required</p>
+      <p>Share files directly over WiFi - No internet required • P2P Encrypted</p>
     </header>
 
     <!-- Connection Status -->
     <div class="card">
       <h2><span class="status" id="connectionStatus"></span>Connection Status</h2>
       <div class="info-box">
-        <p>Your ID: <code id="myPeerId">Connecting...</code></p>
+        <p>Your Device: <code id="myDeviceName">Connecting...</code></p>
+        <p>Your ID: <code id="myPeerId">...</code></p>
         <p id="serverInfo">Loading server info...</p>
       </div>
+      <button class="btn btn-secondary" onclick="app.copyShareLink()">🔗 Copy Share Link</button>
     </div>
 
-    <!-- Available Peers -->
-    <div class="card">
-      <h2>👥 Available Devices</h2>
-      <div class="peers-list" id="peersList">
-        <p style="color: #666; padding: 20px; text-align: center;">No devices connected yet</p>
-      </div>
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab active" data-tab="devices">👥 Devices</button>
+      <button class="tab" data-tab="send">📤 Send</button>
+      <button class="tab" data-tab="receive">📥 Received</button>
+      <button class="tab" data-tab="chat">💬 Chat</button>
     </div>
 
-    <!-- Send Files -->
-    <div class="card">
-      <h2>📤 Send Files</h2>
-      <div class="file-drop-zone" id="dropZone">
-        <div>📁</div>
-        <p><strong>Drop files here</strong> or click to select</p>
-        <p style="color: #666; margin-top: 8px;">Supports any file type</p>
-        <input type="file" class="file-input" id="fileInput" multiple>
-      </div>
-      
-      <div id="selectedFiles" class="file-list"></div>
-      
-      <div id="sendSection" class="hidden" style="margin-top: 20px;">
-        <button class="btn" id="sendBtn">🚀 Send Selected Files</button>
-      </div>
-
-      <div id="sendProgress" class="progress-container hidden">
-        <div class="progress-bar">
-          <div class="progress-fill" id="sendProgressFill"></div>
+    <!-- Devices Tab -->
+    <div class="tab-content active" id="devices-tab">
+      <div class="card">
+        <h2>👥 Available Devices on Network</h2>
+        <div class="peers-grid" id="peersList">
+          <p style="color: #666; padding: 20px; text-align: center;">Scanning for devices...</p>
         </div>
-        <p id="sendProgressText">Sending...</p>
       </div>
     </div>
 
-    <!-- Received Files -->
-    <div class="card">
-      <h2>📥 Received Files</h2>
-      <div id="receivedFiles" class="file-list">
-        <p style="color: #666; padding: 20px; text-align: center;">No files received yet</p>
+    <!-- Send Tab -->
+    <div class="tab-content" id="send-tab">
+      <div class="card">
+        <h2>📤 Send Files</h2>
+        <div class="file-drop-zone" id="dropZone">
+          <div>📁</div>
+          <p><strong>Drop files here</strong> or click to select</p>
+          <p style="color: #666; margin-top: 8px;">Supports any file type • Any size</p>
+          <input type="file" class="file-input" id="fileInput" multiple>
+        </div>
+        
+        <div id="selectedFiles" class="file-list"></div>
+        
+        <div id="sendSection" class="hidden" style="margin-top: 20px;">
+          <p style="margin-bottom: 10px; color: #666;">Select a device to send to:</p>
+          <div class="peers-grid" id="sendPeersList" style="margin-bottom: 15px;"></div>
+          <button class="btn" id="sendBtn">🚀 Send Selected Files</button>
+        </div>
+
+        <div id="sendProgress" class="progress-container hidden">
+          <div class="progress-bar">
+            <div class="progress-fill" id="sendProgressFill"></div>
+          </div>
+          <p id="sendProgressText">Sending...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Receive Tab -->
+    <div class="tab-content" id="receive-tab">
+      <div class="card">
+        <h2>📥 Received Files</h2>
+        <div id="receivedFiles" class="file-list">
+          <p style="color: #666; padding: 20px; text-align: center;">No files received yet</p>
+        </div>
+        <button class="btn btn-secondary" onclick="app.clearReceivedFiles()" style="margin-top: 15px;">🗑️ Clear History</button>
+      </div>
+    </div>
+
+    <!-- Chat Tab -->
+    <div class="tab-content" id="chat-tab">
+      <div class="card">
+        <h2>💬 Chat with Devices</h2>
+        <div class="chat-section">
+          <select class="btn btn-secondary" id="chatPeerSelect" style="width: 100%; margin-bottom: 10px; padding: 10px;">
+            <option value="">Select a device to chat with...</option>
+          </select>
+          <div class="chat-messages" id="chatMessages">
+            <p style="color: #666; text-align: center; padding: 20px;">Select a device to start chatting</p>
+          </div>
+          <div class="chat-input-area">
+            <input type="text" class="chat-input" id="chatInput" placeholder="Type a message..." disabled>
+            <button class="btn" id="sendChatBtn" disabled>Send</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
