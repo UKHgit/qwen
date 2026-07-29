@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Local File Share</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      color: white;
+      margin-bottom: 30px;
+    }
+
+    header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+    }
+
+    header p {
+      opacity: 0.9;
+      font-size: 1.1rem;
+    }
+
+    .card {
+      background: white;
+      border-radius: 15px;
+      padding: 25px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+
+    .card h2 {
+      color: #333;
+      margin-bottom: 15px;
+      font-size: 1.3rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ccc;
+      margin-right: 8px;
+    }
+
+    .status.connected {
+      background: #4ade80;
+      box-shadow: 0 0 10px #4ade80;
+    }
+
+    .info-box {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+    }
+
+    .info-box code {
+      background: #e9ecef;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: 'Courier New', monospace;
+      color: #667eea;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-secondary {
+      background: #6c757d;
+    }
+
+    .peers-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .peer-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 15px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .peer-item:hover {
+      border-color: #667eea;
+      background: #f0f1ff;
+    }
+
+    .peer-item.active {
+      border-color: #4ade80;
+      background: #f0fff4;
+    }
+
+    .file-drop-zone {
+      border: 3px dashed #ccc;
+      border-radius: 10px;
+      padding: 40px;
+      text-align: center;
+      transition: all 0.3s;
+      cursor: pointer;
+    }
+
+    .file-drop-zone:hover,
+    .file-drop-zone.dragover {
+      border-color: #667eea;
+      background: #f0f1ff;
+    }
+
+    .file-drop-zone i {
+      font-size: 3rem;
+      color: #667eea;
+      margin-bottom: 15px;
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    .progress-container {
+      margin-top: 20px;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: #e9ecef;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      width: 0%;
+      transition: width 0.3s;
+    }
+
+    .file-list {
+      margin-top: 20px;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .file-icon {
+      font-size: 1.5rem;
+    }
+
+    .file-info {
+      flex: 1;
+    }
+
+    .file-name {
+      font-weight: 600;
+      color: #333;
+    }
+
+    .file-size {
+      font-size: 0.85rem;
+      color: #666;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (max-width: 600px) {
+      header h1 {
+        font-size: 1.8rem;
+      }
+      
+      .card {
+        padding: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📤 Local File Share</h1>
+      <p>Share files directly over WiFi - No internet required</p>
+    </header>
+
+    <!-- Connection Status -->
+    <div class="card">
+      <h2><span class="status" id="connectionStatus"></span>Connection Status</h2>
+      <div class="info-box">
+        <p>Your ID: <code id="myPeerId">Connecting...</code></p>
+        <p id="serverInfo">Loading server info...</p>
+      </div>
+    </div>
+
+    <!-- Available Peers -->
+    <div class="card">
+      <h2>👥 Available Devices</h2>
+      <div class="peers-list" id="peersList">
+        <p style="color: #666; padding: 20px; text-align: center;">No devices connected yet</p>
+      </div>
+    </div>
+
+    <!-- Send Files -->
+    <div class="card">
+      <h2>📤 Send Files</h2>
+      <div class="file-drop-zone" id="dropZone">
+        <div>📁</div>
+        <p><strong>Drop files here</strong> or click to select</p>
+        <p style="color: #666; margin-top: 8px;">Supports any file type</p>
+        <input type="file" class="file-input" id="fileInput" multiple>
+      </div>
+      
+      <div id="selectedFiles" class="file-list"></div>
+      
+      <div id="sendSection" class="hidden" style="margin-top: 20px;">
+        <button class="btn" id="sendBtn">🚀 Send Selected Files</button>
+      </div>
+
+      <div id="sendProgress" class="progress-container hidden">
+        <div class="progress-bar">
+          <div class="progress-fill" id="sendProgressFill"></div>
+        </div>
+        <p id="sendProgressText">Sending...</p>
+      </div>
+    </div>
+
+    <!-- Received Files -->
+    <div class="card">
+      <h2>📥 Received Files</h2>
+      <div id="receivedFiles" class="file-list">
+        <p style="color: #666; padding: 20px; text-align: center;">No files received yet</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
